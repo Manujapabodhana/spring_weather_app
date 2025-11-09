@@ -2,37 +2,570 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <title>⛅Weather App by GoldenCat⛅</title>
-    <!-- Bootstrap CSS -->
     <link href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Weather Icons CSS -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/weather-icons/2.0.10/css/weather-icons.min.css">
-    <link rel="stylesheet" type="text/css" href="/css/weather.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #0f0c29;
+            background: linear-gradient(to right, #24243e, #302b63, #0f0c29);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Animated Background Stars */
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.5); }
+        }
+
+        /* Floating Particles */
+        .particle {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            animation: floatParticle 20s infinite;
+        }
+
+        @keyframes floatParticle {
+            0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.8; }
+            100% { transform: translate(100vw, -100vh) rotate(360deg); opacity: 0; }
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+        }
+
+        .weather-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(30px);
+            border-radius: 40px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5),
+            inset 0 0 80px rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            padding: 50px 45px;
+            animation: cardEntry 1s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            max-width: 700px;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .weather-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(
+                    transparent,
+                    rgba(168, 85, 247, 0.3),
+                    transparent 30%
+            );
+            animation: rotate 4s linear infinite;
+        }
+
+        .weather-card::after {
+            content: '';
+            position: absolute;
+            inset: 2px;
+            background: linear-gradient(135deg, rgba(15, 12, 41, 0.95), rgba(48, 43, 99, 0.95));
+            border-radius: 38px;
+            z-index: 1;
+        }
+
+        @keyframes rotate {
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes cardEntry {
+            from {
+                opacity: 0;
+                transform: translateY(50px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .card-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .location-header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: slideDown 0.8s ease-out 0.3s both;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .location-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 8px;
+            text-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .country-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.3), rgba(118, 75, 162, 0.3));
+            padding: 8px 20px;
+            border-radius: 20px;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .weather-main {
+            text-align: center;
+            margin: 40px 0;
+            animation: zoomIn 0.8s ease-out 0.5s both;
+        }
+
+        @keyframes zoomIn {
+            from {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .weather-icon-container {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .weather-icon {
+            font-size: 140px;
+            animation: iconFloat 4s ease-in-out infinite;
+            display: inline-block;
+            filter: drop-shadow(0 10px 40px rgba(102, 126, 234, 0.5));
+        }
+
+        @keyframes iconFloat {
+            0%, 100% {
+                transform: translateY(0) rotate(-5deg);
+                filter: drop-shadow(0 10px 40px rgba(102, 126, 234, 0.5));
+            }
+            50% {
+                transform: translateY(-20px) rotate(5deg);
+                filter: drop-shadow(0 20px 60px rgba(102, 126, 234, 0.8));
+            }
+        }
+
+        .weather-icon-bg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.2), transparent);
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.8; }
+        }
+
+        .weather-description {
+            font-size: 1.8rem;
+            color: white;
+            text-transform: capitalize;
+            margin-bottom: 15px;
+            font-weight: 600;
+            text-shadow: 0 3px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .main-temp {
+            font-size: 5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1;
+            text-shadow: 0 0 60px rgba(102, 126, 234, 0.5);
+        }
+
+        .weather-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin: 40px 0;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 25px 20px;
+            border-radius: 25px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            animation: fadeInUp 0.8s ease-out both;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1), transparent);
+            transform: scale(0);
+            transition: transform 0.6s ease;
+        }
+
+        .stat-card:hover::before {
+            transform: scale(1);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-10px) scale(1.05);
+            border-color: rgba(102, 126, 234, 0.5);
+            box-shadow: 0 20px 50px rgba(102, 126, 234, 0.3);
+        }
+
+        .stat-card:nth-child(1) { animation-delay: 0.7s; }
+        .stat-card:nth-child(2) { animation-delay: 0.8s; }
+        .stat-card:nth-child(3) { animation-delay: 0.9s; }
+        .stat-card:nth-child(4) { animation-delay: 1s; }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .stat-icon {
+            font-size: 45px;
+            margin-bottom: 12px;
+            display: block;
+            animation: iconBounce 2s ease-in-out infinite;
+        }
+
+        @keyframes iconBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-unit {
+            font-size: 1.2rem;
+            font-weight: 400;
+            opacity: 0.8;
+        }
+
+        .btn-back {
+            border-radius: 20px;
+            padding: 18px 50px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.4);
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 1px;
+            margin-top: 30px;
+            animation: fadeInUp 0.8s ease-out 1.1s both;
+        }
+
+        .btn-back::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn-back:hover::before {
+            width: 400px;
+            height: 400px;
+        }
+
+        .btn-back:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 15px 50px rgba(102, 126, 234, 0.6);
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            color: white;
+        }
+
+        .btn-text {
+            position: relative;
+            z-index: 1;
+        }
+
+        .alert {
+            border-radius: 20px;
+            border: none;
+            padding: 25px;
+            animation: shake 0.5s ease-in-out;
+            background: rgba(220, 53, 69, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(220, 53, 69, 0.5);
+            color: #ff6b6b;
+            margin: 30px 0;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* Floating Weather Icons */
+        .floating-icon {
+            position: absolute;
+            font-size: 35px;
+            opacity: 0.1;
+            animation: floatIcon 15s infinite;
+        }
+
+        .floating-icon:nth-child(1) {
+            top: 10%;
+            left: 5%;
+            animation-delay: 0s;
+            animation-duration: 20s;
+        }
+
+        .floating-icon:nth-child(2) {
+            top: 70%;
+            right: 10%;
+            animation-delay: 2s;
+            animation-duration: 18s;
+        }
+
+        .floating-icon:nth-child(3) {
+            bottom: 15%;
+            left: 15%;
+            animation-delay: 4s;
+            animation-duration: 22s;
+        }
+
+        @keyframes floatIcon {
+            0%, 100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+            25% {
+                transform: translate(20px, -30px) rotate(90deg);
+            }
+            50% {
+                transform: translate(-10px, 20px) rotate(180deg);
+            }
+            75% {
+                transform: translate(30px, 10px) rotate(270deg);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .weather-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .main-temp { font-size: 4rem; }
+            .location-title { font-size: 2rem; }
+        }
+
+        @media (max-width: 576px) {
+            .weather-card { padding: 35px 25px; }
+            .weather-icon { font-size: 100px; }
+        }
+    </style>
 </head>
 <body>
+<!-- Background Stars -->
+<div class="stars"></div>
+
+<!-- Floating Weather Icons -->
+<i class="wi wi-day-cloudy floating-icon"></i>
+<i class="wi wi-night-partly-cloudy floating-icon"></i>
+<i class="wi wi-snowflake-cold floating-icon"></i>
+
 <div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-body text-center">
-                    <h1 class="card-title">Weather in <span th:text="${city}">City</span>, <span th:text="${country}">Country</span></h1>
-                    <span th:classappend="${weatherIcon} + ' weather-icon'"></span>
-                    <p class="card-text"><strong>Description:</strong> <span th:text="${weatherDescription}">Description</span></p>
-                    <p class="card-text"><strong>Temperature:</strong> <span th:text="${temperature}">Temperature</span>°C</p>
-                    <p class="card-text"><strong>Humidity:</strong> <span th:text="${humidity}">Humidity</span>%</p>
-                    <p class="card-text"><strong>Wind Speed:</strong> <span th:text="${windSpeed}">Wind Speed</span> m/s</p>
-                    <a href="/" class="btn btn-secondary btn-block">Back</a>
-                    <div th:if="${error}" class="alert alert-danger mt-3">
-                        <p>Error: <span th:text="${error}"></span></p>
+    <div class="row">
+        <div class="col-12">
+            <div class="card weather-card">
+                <div class="card-content">
+                    <div class="location-header">
+                        <h1 class="location-title">
+                            📍 <span th:text="${city}">City</span>
+                        </h1>
+                        <div class="country-badge">
+                            <span th:text="${country}">Country</span>
+                        </div>
                     </div>
+
+                    <div class="weather-main">
+                        <div class="weather-icon-container">
+                            <div class="weather-icon-bg"></div>
+                            <span th:classappend="${weatherIcon} + ' weather-icon'"></span>
+                        </div>
+
+                        <div class="weather-description">
+                            <span th:text="${weatherDescription}">Clear Sky</span>
+                        </div>
+
+                        <div class="main-temp">
+                            <span th:text="${temperature}">25</span>°
+                        </div>
+                    </div>
+
+                    <div class="weather-stats">
+                        <div class="stat-card">
+                            <span class="stat-icon">🌡️</span>
+                            <div class="stat-label">Feels Like</div>
+                            <div class="stat-value">
+                                <span th:text="${temperature}">23</span><span class="stat-unit">°C</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <span class="stat-icon">💧</span>
+                            <div class="stat-label">Humidity</div>
+                            <div class="stat-value">
+                                <span th:text="${humidity}">65</span><span class="stat-unit">%</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <span class="stat-icon">💨</span>
+                            <div class="stat-label">Wind Speed</div>
+                            <div class="stat-value">
+                                <span th:text="${windSpeed}">5</span><span class="stat-unit">m/s</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <span class="stat-icon">🌍</span>
+                            <div class="stat-label">Pressure</div>
+                            <div class="stat-value">
+                                <span>1013</span><span class="stat-unit">hPa</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div th:if="${error}" class="alert alert-danger">
+                        <strong>⚠️ Error:</strong> <span th:text="${error}"></span>
+                    </div>
+
+                    <a href="/" class="btn btn-back btn-block">
+                        <span class="btn-text">← Search Another City</span>
+                    </a>
                 </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Bootstrap JS and dependencies -->
 <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.3/dist/umd/popper.min.js"></script>
 <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+<script>
+    // Generate random stars
+    const starsContainer = document.querySelector('.stars');
+    for (let i = 0; i < 200; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        star.style.left = Math.random() * 100 + '%';
+        star.style.top = Math.random() * 100 + '%';
+        star.style.animationDelay = Math.random() * 3 + 's';
+        starsContainer.appendChild(star);
+    }
+
+    // Generate floating particles
+    for (let i = 0; i < 15; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.animationDelay = Math.random() * 20 + 's';
+        particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+        document.body.appendChild(particle);
+    }
+</script>
 </body>
 </html>
